@@ -226,6 +226,7 @@ class BasePathNamespace:
     BIN_KVNO = "/usr/bin/kvno"
     LDAPMODIFY = "/usr/bin/ldapmodify"
     LDAPPASSWD = "/usr/bin/ldappasswd"
+    MKHOMEDIR_HELPER = "/usr/sbin/mkhomedir_helper"
     MODUTIL = "/usr/bin/modutil"
     NAMED = "/usr/bin/named"
     NET = "/usr/bin/net"

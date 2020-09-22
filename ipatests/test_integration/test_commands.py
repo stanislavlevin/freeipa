@@ -1656,8 +1656,10 @@ class TestIPACommand(IntegrationTest):
         user_key = tasks.create_temp_file(self.master, create_file=False)
         pem_file = tasks.create_temp_file(self.master)
         # Create a user with a password
-        tasks.create_active_user(self.master, user, passwd, extra_args=[
-            '--homedir', '/home/{}'.format(user)])
+        tasks.create_active_user(
+            self.master, user, passwd, mkhomedir=True,
+            extra_args=['--homedir', '/home/{}'.format(user)],
+        )
         tasks.kinit_admin(self.master)
         # STIG crypto policy omits ssh-ed25519 from PubkeyAcceptedAlgorithms.
         tasks.run_command_as_user(
