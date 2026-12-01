@@ -30,7 +30,9 @@ app_DATA =				\
 	21-ca_renewal_container.update	\
 	21-certstore_container.update	\
 	21-deny-anonymous-modify.update	\
+	21-deny-anonymous-proxy.update	\
 	21-deny-anonymous-sid-read.update	\
+	21-deny-krb-principal-creation.update	\
 	21-selfservice-bindrule.update	\
 	25-referint.update		\
 	30-ipservices.update		\
