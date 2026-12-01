@@ -1,0 +1,22 @@
+object f582b4c20c434718effcc8863dc3ee4fc4b9f150
+type commit
+tag release-4-13-7
+tagger Antonio Torres <antorres@redhat.com> 1796119715 +0100
+
+tagging IPAv4 4.13.7
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAABCgAdFiEEtAp4+6V2xKP8fXu8NZ+vd3KW9lMFAmsOnKMACgkQNZ+vd3KW
+9lOaVg//Sn0qEeeN652L4wF6eZzGYCqSPgubHDE96zxJNEiLBUa9svMmaTyUvs8P
+HgizmCkBPSHad8wn/pgp/2yEXu/W71CPEqUzwoszt30VpJfR+IBF85naqRzNJreL
+IcohUDBgUubJriuqxagKHvDBIfPYDEpHjiMe7W8u1I3Gj8lJE2GhwME9MnQeMPUF
+EAKxtNkyrRIUmhbeFRGtL0awQkQpNkZss6eu1CyA6j4reaK/+tUJMQzLqQ6nQ2bW
+IEDtq2mus3bfvrBlYIDZbNgqyT3XUE7y4RCOpXdJusJ3x4UAxIcQIpxZRgJ0vGUv
+4gbmut6q2ss/Am9AT/gROIMg9mFV/rpID4ZcndGi8FpvtcSBHA5jCN0ES7/lqyUU
+Xx3K8Th4lHX3sX2QItagEcMbyFBoEFQ1q2Id2J3KJRV38+rdZLeOua0cNzjMQ1Vx
+sRQnhWogMnAvqZmKhQneDMc4r0GD/hDHIqktWb8s+5y+j0DnVGfRAjZNTM9T3iXP
+3ihrcWs0hLZBYmyvfwsebB9UUIUaqAyX2L7KWqnu95it7NiZKXEGfoyjwIvXozQs
+HLQskNO7UztEFb8hAMRUPJs9J5V0vPk/4TQ6ktlgUl3RctZqgUyM25aMi7iWlV4L
+J3jhaX0mp2oT8ib3reSeK70dH9ArHavzdG39zfk9FGBo9dqCihI=
+=1FWq
+-----END PGP SIGNATURE-----
