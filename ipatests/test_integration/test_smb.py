@@ -468,6 +468,7 @@ class TestSMB(IntegrationTest):
         # ntlm_failure() exists only while the Samba regression it tracks
         # (issue 9999) is live; trees where the method is gone have working
         # NTLM and the test runs.
+        # pylint: disable-next=no-member
         if getattr(self, 'ntlm_failure', None) and self.ntlm_failure():
             pytest.skip(
                 'NTLM authentication is broken in this Samba version, '
@@ -586,6 +587,7 @@ class TestSMB(IntegrationTest):
         issued; the SMB side has to refuse the NTLM logon too, or disabling
         an account leaves its NT hash working.
         """
+        # pylint: disable-next=no-member
         if getattr(self, 'ntlm_failure', None) and self.ntlm_failure():
             pytest.skip(
                 'NTLM authentication is broken in this Samba version, '
