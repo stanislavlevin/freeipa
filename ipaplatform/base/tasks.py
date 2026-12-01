@@ -338,6 +338,24 @@ class BaseTaskNamespace:
         """
         raise NotImplementedError()
 
+    def configure_httpd(self, sstore, modules, confs, sites):
+        """
+        Enable required httpd modules, sites, and configuration snippets that
+        aren't already enabled, and record any state changes so they can be
+        restored. Not all systems require additional configuration to enable
+        these beyond simply installing the package dependency, so the default
+        implementation of this method does nothing.
+        """
+
+    def restore_httpd(self, sstore, modules, confs, sites):
+        """
+        Restore the httpd modules, sites, and configuration snippets to the
+        state they were in before IPA was installed. Not all systems require
+        additional configuration to enable modules beyond simply installing
+        the package dependency, so the default implementation of this method
+        does nothing.
+        """
+
     def configure_httpd_service_ipa_conf(self):
         """Configure httpd service to work with IPA"""
         raise NotImplementedError()
@@ -577,12 +595,12 @@ class BaseTaskNamespace:
                 'aes256-sha2:normal', 'aes128-sha2:normal',
                 'aes256-cts:special', 'aes128-cts:special',
                 'aes256-cts:normal', 'aes128-cts:normal',
-                'camellia256-cts:special', 'camellia128-cts:special',
-                'camellia256-cts:normal', 'camellia128-cts:normal')
+                'camellia256-cts-cmac:special', 'camellia128-cts-cmac:special',
+                'camellia256-cts-cmac:normal', 'camellia128-cts-cmac:normal')
 
     # Encryption types used in the past, not supported anymore
     def get_removed_supported_enctypes(self):
-        return ('des3-hmac-sha1:special')
+        return ('des3-hmac-sha1:special', 'des3-hmac-sha1:normal')
 
     # Encryption types used by default when generating Kerberos keys
     def get_default_enctypes(self):

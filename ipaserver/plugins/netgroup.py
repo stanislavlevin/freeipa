@@ -311,17 +311,32 @@ class netgroup_mod(LDAPUpdate):
 
     def pre_callback(self, ldap, dn, entry_attrs, attrs_list, *keys, **options):
         assert isinstance(dn, DN)
+        # --setattr puts values in entry_attrs, not options; capture before
+        # overwriting entry_attrs with the LDAP entry below.
+        setting_usercat_all = (
+            is_all(options, 'usercategory')
+            or is_all(entry_attrs, 'usercategory')
+        )
+        setting_hostcat_all = (
+            is_all(options, 'hostcategory')
+            or is_all(entry_attrs, 'hostcategory')
+        )
         try:
-            entry_attrs = ldap.get_entry(dn, attrs_list)
+            # If the command was called with --no-members, attrs_list
+            # contains the default_attributes but not attribute_members
+            # attribute_members are needed for MutuallyExclusive checks
+            required = {'memberuser', 'memberhost'}
+            lookup_attrs = list(set(attrs_list or []) | required)
+            entry_attrs = ldap.get_entry(dn, lookup_attrs)
             dn = entry_attrs.dn
         except errors.NotFound:
             raise self.obj.handle_not_found(*keys)
-        if is_all(options, 'usercategory') and 'memberuser' in entry_attrs:
+        if setting_usercat_all and 'memberuser' in entry_attrs:
             raise errors.MutuallyExclusiveError(
                 reason=_("user category cannot be set to 'all' while there "
                          "are allowed users")
             )
-        if is_all(options, 'hostcategory') and 'memberhost' in entry_attrs:
+        if setting_hostcat_all and 'memberhost' in entry_attrs:
             raise errors.MutuallyExclusiveError(
                 reason=_("host category cannot be set to 'all' while there "
                          "are allowed hosts")
@@ -382,6 +397,21 @@ class netgroup_add_member(LDAPAddMember):
 
     def pre_callback(self, ldap, dn, found, not_found, *keys, **options):
         assert isinstance(dn, DN)
+        try:
+            entry_attrs = ldap.get_entry(dn, self.obj.default_attributes)
+            dn = entry_attrs.dn
+        except errors.NotFound:
+            raise self.obj.handle_not_found(*keys)
+
+        if ((options.get('user') or options.get('group'))
+                and is_all(entry_attrs, 'usercategory')):
+            raise errors.MutuallyExclusiveError(
+                reason=_("users cannot be added when user category='all'"))
+        if ((options.get('host') or options.get('hostgroup'))
+                and is_all(entry_attrs, 'hostcategory')):
+            raise errors.MutuallyExclusiveError(
+                reason=_("hosts cannot be added when host category='all'"))
+
         return add_external_pre_callback('host', ldap, dn, keys, options)
 
     def post_callback(self, ldap, completed, failed, dn, entry_attrs,

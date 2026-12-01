@@ -226,6 +226,7 @@ class BasePathNamespace:
     LDAPMODIFY = "/usr/bin/ldapmodify"
     LDAPPASSWD = "/usr/bin/ldappasswd"
     MODUTIL = "/usr/bin/modutil"
+    NAMED = "/usr/bin/named"
     NET = "/usr/bin/net"
     BIN_NISDOMAINNAME = "/usr/bin/nisdomainname"
     NSUPDATE = "/usr/bin/nsupdate"
@@ -264,7 +265,6 @@ class BasePathNamespace:
     DOGTAG_IPA_RENEW_AGENT_SUBMIT = "/usr/libexec/certmonger/dogtag-ipa-renew-agent-submit"
     CERTMONGER_DOGTAG_SUBMIT = "/usr/libexec/certmonger/dogtag-submit"
     IPA_SERVER_GUARD = "/usr/libexec/certmonger/ipa-server-guard"
-    GENERATE_RNDC_KEY = "/usr/libexec/generate-rndc-key.sh"
     RNDC_KEY = "/etc/rndc.key"
     LIBEXEC_IPA_DIR = "/usr/libexec/ipa"
     IPA_DNSKEYSYNCD_REPLICA = "/usr/libexec/ipa/ipa-dnskeysync-replica"
@@ -483,6 +483,16 @@ class BasePathNamespace:
     )
     PAM_CONFIG = None
     PASSKEY_CHILD = '/usr/libexec/sssd/passkey_child'
+    # these are specific to Debian-based distributions and are used to
+    # configure the web server.
+    A2ENMOD = None
+    A2DISMOD = None
+    A2QUERY = None
+    A2ENCONF = None
+    A2DISCONF = None
+    A2ENSITE = None
+    A2DISSITE = None
+
 
     def check_paths(self):
         """Check paths for missing files

@@ -375,7 +375,8 @@ class TestTrust(BaseTestTrust):
 
     def test_trustdomains_found_in_nonposix_trust(self):
         self.check_trustdomains(
-            self.ad_domain, [self.ad_domain, self.ad_subdomain])
+            self.ad_domain,
+            [self.ad_domain, self.ad_subdomain, self.ad_treedomain])
 
     def test_range_properties_in_nonposix_trust(self):
         self.check_range_properties(self.ad_domain, 'ipa-ad-trust', 200000)
@@ -763,7 +764,8 @@ class TestTrust(BaseTestTrust):
     def test_trustdomains_found_in_posix_trust(self):
         """Tests that all trustdomains can be found."""
         self.check_trustdomains(
-            self.ad_domain, [self.ad_domain, self.ad_subdomain])
+            self.ad_domain,
+            [self.ad_domain, self.ad_subdomain, self.ad_treedomain])
 
     def test_range_properties_in_posix_trust(self):
         """Check the properties of the created range"""
@@ -1096,7 +1098,8 @@ class TestTrust(BaseTestTrust):
             raiseonerr=False)
         assert result.returncode == 1
         self.check_trustdomains(
-            self.ad_domain, [self.ad_domain, self.ad_subdomain])
+            self.ad_domain,
+            [self.ad_domain, self.ad_subdomain, self.ad_treedomain])
 
     @skip_in_fips_mode_due_to_issue_8715
     def test_user_gid_uid_resolution_in_forest_trust_with_shared_secret(self):
@@ -1145,11 +1148,13 @@ class TestTrust(BaseTestTrust):
         tasks.configure_dns_for_trust(self.master, self.ad)
         tasks.configure_windows_dns_for_trust(self.ad, self.master)
 
-        # create windows side of trust using netdom.exe utility
-        self.ad.run_command(
-            ['netdom.exe', 'trust', self.master.domain.name,
-             '/d:' + self.ad.domain.name,
-             '/passwordt:' + self.shared_secret, '/add', '/oneside:TRUSTED'])
+        # create windows side of trust using powershell
+        ps_cmd = (
+            '[System.DirectoryServices.ActiveDirectory.Forest]'
+            '::getCurrentForest()'
+            '.CreateLocalSideOfTrustRelationship("{}", 1, "{}")'.format(
+                self.master.domain.name, self.shared_secret))
+        self.ad.run_command(['powershell', '-c', ps_cmd])
 
         # create ipa side of trust
         tasks.establish_trust_with_ad(
@@ -1186,13 +1191,17 @@ class TestTrust(BaseTestTrust):
 
     @skip_in_fips_mode_due_to_issue_8715
     def test_remove_external_trust_with_shared_secret(self):
-        self.ad.run_command(
-            ['netdom.exe', 'trust', self.master.domain.name,
-             '/d:' + self.ad.domain.name, '/remove', '/oneside:TRUSTED']
-        )
-        self.remove_trust(self.ad)
-        tasks.unconfigure_windows_dns_for_trust(self.ad, self.master)
-        tasks.unconfigure_dns_for_trust(self.master, self.ad)
+        try:
+            ps_cmd = (
+                '[System.DirectoryServices.ActiveDirectory.Forest]'
+                '::getCurrentForest()'
+                '.DeleteLocalSideOfTrustRelationship("{}")'.format(
+                    self.master.domain.name))
+            self.ad.run_command(['powershell', '-c', ps_cmd])
+            self.remove_trust(self.ad)
+        finally:
+            tasks.unconfigure_windows_dns_for_trust(self.ad, self.master)
+            tasks.unconfigure_dns_for_trust(self.master, self.ad)
 
     def test_upgrade_within_forest(self):
         """

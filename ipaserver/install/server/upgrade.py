@@ -1786,21 +1786,35 @@ def upgrade_configuration():
                 ca.add_ipa_wait()
 
             # Handle upgrade of AJP connector configuration
-            rewrite = ca.secure_ajp_connector()
+            ca.secure_ajp_connector()
             if ca.ajp_secret:
                 sub_dict['DOGTAG_AJP_SECRET'] = "secret={}".format(
                     ca.ajp_secret)
             else:
                 sub_dict['DOGTAG_AJP_SECRET'] = ''
 
-            # force=True will ensure the secret is updated if it changes
-            if rewrite:
-                upgrade_file(
-                    sub_dict,
-                    paths.HTTPD_IPA_PKI_PROXY_CONF,
-                    os.path.join(paths.USR_SHARE_IPA_DIR,
-                                 "ipa-pki-proxy.conf.template"),
-                    add=True, force=True)
+            ajp_packet_size = ca.get_ajp_packet_size()
+            if ajp_packet_size:
+                sub_dict['DOGTAG_AJP_PACKET_SIZE'] = (
+                    "ProxyIOBufferSize {}".format(ajp_packet_size))
+            else:
+                sub_dict['DOGTAG_AJP_PACKET_SIZE'] = ''
+
+            # There are several conditions that require the updating
+            # of ipa-pki-proxy.conf, in addition to version bump:
+            #
+            # - AJP secret added or changed
+            # - Dogtag AJP packet size added or changed
+            #
+            # Forcing a rewrite on every upgrade avoids the complexity
+            # to check for these conditions.  Therefore: force=True
+            #
+            upgrade_file(
+                sub_dict,
+                paths.HTTPD_IPA_PKI_PROXY_CONF,
+                os.path.join(paths.USR_SHARE_IPA_DIR,
+                             "ipa-pki-proxy.conf.template"),
+                add=True, force=True)
         else:
             if os.path.isfile(paths.HTTPD_IPA_PKI_PROXY_CONF):
                 os.remove(paths.HTTPD_IPA_PKI_PROXY_CONF)
@@ -1865,6 +1879,7 @@ def upgrade_configuration():
     http.fqdn = fqdn
     http.realm = api.env.realm
     http.suffix = ipautil.realm_to_suffix(api.env.realm)
+    http.configure_httpd()
     http.configure_selinux_for_httpd()
     http.set_mod_ssl_protocol()
 

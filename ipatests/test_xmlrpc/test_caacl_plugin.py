@@ -8,7 +8,7 @@ Test the `ipalib.plugins.caacl` module.
 
 import pytest
 
-from ipalib import errors
+from ipalib import api, errors
 from ipatests.test_xmlrpc.xmlrpc_test import XMLRPC_test
 
 from ipatests.test_xmlrpc.tracker.certprofile_plugin import CertprofileTracker
@@ -29,6 +29,16 @@ def default_profile(request, xmlrpc_setup):
 @pytest.fixture(scope='class')
 def default_acl(request, xmlrpc_setup):
     name = u'hosts_services_caIPAserviceCert'
+    tracker = CAACLTracker(name, service_category=u'all', host_category=u'all')
+    tracker.track_create()
+    tracker.attrs.update(
+        {u'ipamembercertprofile_certprofile': [u'caIPAserviceCert']})
+    return tracker
+
+
+@pytest.fixture(scope='class')
+def default_acl_uppercase(request, xmlrpc_setup):
+    name = u'hosts_services_caIPAserviceCert'.upper()
     tracker = CAACLTracker(name, service_category=u'all', host_category=u'all')
     tracker.track_create()
     tracker.attrs.update(
@@ -73,6 +83,16 @@ def staged_user(request, xmlrpc_setup):
 class TestDefaultACL(XMLRPC_test):
     def test_default_acl_present(self, default_acl):
         default_acl.retrieve()
+
+    def test_delete_default_acl(self, default_acl):
+        """ Delete the default acl """
+        with pytest.raises(errors.ProtectedEntryError):
+            default_acl.delete()
+
+    def test_delete_default_acl_ignorecase(self, default_acl_uppercase):
+        """ Delete the default acl """
+        with pytest.raises(errors.ProtectedEntryError):
+            default_acl_uppercase.delete()
 
 
 @pytest.mark.tier1
@@ -170,3 +190,131 @@ class TestCAACLMembers(XMLRPC_test):
     def test_add_staged_user_to_acl(self, category_acl, staged_user):
         res = category_acl.add_user(user=staged_user.name, track=False)
         assert len(res['failed']) == 1
+
+
+@pytest.fixture(scope='class')
+def exclusive_acl(request, xmlrpc_setup):
+    name = 'exclusive-acl'
+    tracker = CAACLTracker(name)
+    return tracker.make_fixture(request)
+
+
+@pytest.mark.tier1
+class TestCAACLCategoryModExclusivity(XMLRPC_test):
+    """Category=all must fail when members exist, including --no-members."""
+
+    def test_mod_usercategory_all_with_members(self, exclusive_acl):
+        exclusive_acl.ensure_exists()
+        exclusive_acl.add_user(user='admin')
+        try:
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, usercategory='all'
+                )
+            # Same test with --no-members
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, usercategory='all',
+                    no_members=True,
+                )
+            # Same test with --setattr
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, setattr='usercategory=all'
+                )
+        finally:
+            exclusive_acl.remove_user(user='admin')
+
+    def test_mod_hostcategory_all_with_members(self, exclusive_acl):
+        exclusive_acl.ensure_exists()
+        exclusive_acl.add_host(host=api.env.host)
+        try:
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, hostcategory='all'
+                )
+            # Same test with --no-members
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, hostcategory='all',
+                    no_members=True,
+                )
+            # Same test with --setattr
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, setattr='hostcategory=all'
+                )
+        finally:
+            exclusive_acl.remove_host(host=api.env.host)
+
+    def test_mod_servicecategory_all_with_members(self, exclusive_acl):
+        exclusive_acl.ensure_exists()
+        service = 'HTTP/{}'.format(api.env.host)
+        exclusive_acl.add_service(service=service)
+        try:
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, servicecategory='all'
+                )
+            # Same test with --no-members
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, servicecategory='all',
+                    no_members=True,
+                )
+            # Same test with --setattr
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, setattr='servicecategory=all'
+                )
+        finally:
+            exclusive_acl.remove_service(service=service)
+
+    def test_mod_profilecategory_all_with_members(
+            self, exclusive_acl, default_profile):
+        exclusive_acl.ensure_exists()
+        default_profile.ensure_exists()
+        exclusive_acl.add_profile(certprofile=default_profile.name)
+        try:
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, ipacertprofilecategory='all'
+                )
+            # Same test with --no-members
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, ipacertprofilecategory='all',
+                    no_members=True,
+                )
+            # Same test with --setattr
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name,
+                    setattr='ipacertprofilecategory=all',
+                )
+        finally:
+            exclusive_acl.remove_profile(certprofile=default_profile.name)
+
+    def test_mod_cacategory_all_with_members(
+            self, exclusive_acl, caacl_test_ca):
+        exclusive_acl.ensure_exists()
+        caacl_test_ca.ensure_exists()
+        exclusive_acl.add_ca(ca=caacl_test_ca.name)
+        try:
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, ipacacategory='all'
+                )
+            # Same test with --no-members
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, ipacacategory='all',
+                    no_members=True,
+                )
+            # Same test with --setattr
+            with pytest.raises(errors.MutuallyExclusiveError):
+                api.Command['caacl_mod'](
+                    exclusive_acl.name, setattr='ipacacategory=all'
+                )
+        finally:
+            exclusive_acl.remove_ca(ca=caacl_test_ca.name)

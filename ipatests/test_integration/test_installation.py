@@ -1588,6 +1588,10 @@ class TestKRAinstallAfterCertRenew(IntegrationTest):
         args = [paths.OPENSSL, "pkcs12", "-in",
                 paths.DOGTAG_ADMIN_P12, "-nodes",
                 "-passin", "pass:{}".format(dm_pass)]
+        # PKCS12 MAC uses PKCS12KDF, which is not FIPS-approved and is
+        # unavailable from the FIPS provider.
+        if self.master.is_fips_mode:
+            args.append('-nomacver')
         cmd = self.master.run_command(args)
 
         certs = x509.load_certificate_list(cmd.stdout_text.encode('utf-8'))
@@ -1898,7 +1902,8 @@ class TestInstallReplicaAgainstSpecificServer(IntegrationTest):
         # instead of replica-manage
         self.replicas[0].run_command(['ipa-server-install',
                                       '--uninstall',
-                                      '--force',
+                                      '--ignore-topology-disconnect',
+                                      '--ignore-last-of-role',
                                       '-U'])
         tasks.start_ipa_server(self.master)
 
